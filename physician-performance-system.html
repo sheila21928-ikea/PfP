@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>奇美醫院 - 主治醫師績效 AI 系統</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        :root {
+            --bg: #FDFBF7;
+            --primary: #C27A62;
+            --primary-dark: #A8604A;
+            --primary-light: #E8CDBF;
+            --primary-gradient: linear-gradient(135deg, #C27A62, #D4956F);
+            --text-main: #5C433A;
+            --text-light: #8B736A;
+            --border: #E2D5CC;
+            --surface: #FFFFFF;
+            --surface-warm: #FCF9F6;
+            --surface-muted: #F8F5F0;
+            --surface-accent: #F0E8E0;
+            --success: #7A9A6D;
+            --success-bg: #E8F5E4;
+            --danger-border: #E8C4C4;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        button, input, select { font-family: inherit; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+
+        .fade-in { animation: fadeIn .4s ease; }
+
+        /* ── Header ── */
+        header {
+            width: 100%; background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 0;
+            box-shadow: 0 2px 10px rgba(92,67,58,.05);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .header-inner {
+            max-width: 1020px; margin: 0 auto;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 20px; flex-wrap: wrap; gap: 10px;
+        }
+        .logo {
+            display: flex; align-items: center; gap: 10px;
+            color: var(--primary); font-weight: 700; font-size: 18px;
+        }
+        .role-tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+        .role-btn {
+            background: none; color: var(--text-light);
+            border: 1px solid var(--border);
+            padding: 8px 18px; border-radius: 24px;
+            cursor: pointer; font-size: 14px;
+            display: flex; align-items: center; gap: 6px;
+            transition: all .3s ease;
+        }
+        .role-btn.active {
+            background: var(--primary-gradient); color: #fff;
+            border-color: var(--primary); font-weight: 600;
+            box-shadow: 0 2px 8px rgba(194,122,98,.25);
+        }
+
+        /* ── Security badge ── */
+        .security-bar {
+            max-width: 1020px; margin: 12px auto 0; padding: 0 20px;
+            display: flex; justify-content: flex-end;
+        }
+        .security-badge {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 11px; color: var(--text-light);
+            background: var(--surface-muted); padding: 4px 12px;
+            border-radius: 16px; border: 1px solid var(--border);
+        }
+
+        /* ── Main ── */
+        main {
+            max-width: 1020px; width: 100%; margin: 0 auto;
+            padding: 20px 20px 60px;
+        }
+        .card {
+            background: var(--surface); padding: 30px; border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(92,67,58,.06);
+            border: 1px solid var(--border);
+        }
+
+        /* ── Sub tabs ── */
+        .sub-tabs {
+            display: flex; border-bottom: 2px solid var(--border); margin-bottom: 24px;
+        }
+        .sub-tab {
+            background: none; border: none; padding: 12px 20px;
+            font-size: 15px; cursor: pointer; color: var(--text-light);
+            display: flex; align-items: center; gap: 6px;
+            border-bottom: 2px solid transparent; margin-bottom: -2px;
+            transition: all .2s;
+        }
+        .sub-tab.active { color: var(--primary); font-weight: 700; border-bottom-color: var(--primary); }
+
+        /* ── Upload zone ── */
+        .upload-zone {
+            border: 2px dashed var(--primary-light); border-radius: 12px;
+            padding: 40px 20px; text-align: center;
+            background: var(--surface-warm); cursor: pointer; transition: all .3s;
+        }
+        .upload-zone:hover, .upload-zone.drag-over {
+            border-color: var(--primary); background: #F8EFEA;
+        }
+        .upload-zone h3 { margin: 12px 0 8px; color: var(--text-main); }
+        .upload-zone p { color: var(--text-light); font-size: 14px; }
+        .upload-zone i { font-size: 48px; color: var(--primary); }
+
+        .file-tag {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: var(--primary-light); padding: 4px 12px;
+            border-radius: 16px; font-size: 13px; color: var(--text-main);
+        }
+
+        /* ── Table ── */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .data-table th {
+            padding: 10px 12px; text-align: left;
+            border-bottom: 2px solid var(--border); color: var(--text-main);
+            background: var(--surface-muted);
+        }
+        .data-table td {
+            padding: 10px 12px; border-bottom: 1px solid var(--surface-accent);
+        }
+        .data-table .center { text-align: center; }
+        .data-table input[type=number] {
+            width: 72px; padding: 6px 8px; border: 1px solid var(--border);
+            border-radius: 6px; text-align: center; font-size: 14px;
+            color: var(--text-main); background: var(--bg);
+        }
+
+        /* ── Buttons ── */
+        .btn-primary {
+            background: var(--primary-gradient); color: #fff; border: none;
+            padding: 10px 28px; border-radius: 8px; font-size: 15px;
+            font-weight: 600; cursor: pointer;
+            box-shadow: 0 4px 12px rgba(194,122,98,.3);
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: transform .15s;
+        }
+        .btn-primary:hover { transform: translateY(-1px); }
+        .btn-outline {
+            background: none; border: 1px solid var(--border);
+            border-radius: 8px; padding: 6px 14px; font-size: 13px;
+            cursor: pointer; color: var(--text-light);
+            display: inline-flex; align-items: center; gap: 4px;
+            transition: all .2s;
+        }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-danger { border-color: var(--danger-border); color: var(--primary); }
+        .btn-pill {
+            border: 1px solid var(--border); background: var(--surface-warm);
+            padding: 6px 16px; border-radius: 20px; font-size: 13px;
+            cursor: pointer; color: var(--text-main); transition: all .2s;
+        }
+        .btn-pill.active {
+            background: var(--primary); color: #fff; border-color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* ── Roster ── */
+        .roster-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 16px; border-radius: 8px;
+            border: 1px solid var(--surface-accent); transition: all .2s;
+            background: var(--surface);
+        }
+        .roster-item.inactive { opacity: .55; background: var(--surface-muted); }
+        .avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: var(--primary-gradient);
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 14px; font-weight: 700; flex-shrink: 0;
+        }
+        .avatar.lg { width: 48px; height: 48px; font-size: 20px; }
+        .avatar.inactive { background: #ccc; }
+
+        /* ── KPI card ── */
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px;
+        }
+        .kpi-card {
+            padding: 14px; background: var(--surface-warm); border-radius: 8px;
+            border: 1px solid var(--surface-accent);
+        }
+
+        /* ── Status badge ── */
+        .badge-success {
+            background: var(--success-bg); color: #5A8C50;
+            padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;
+        }
+
+        /* ── AI notice ── */
+        .ai-notice {
+            display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+            padding: 10px 16px; background: var(--surface-accent);
+            border-radius: 8px; border: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+        .spinner {
+            width: 48px; height: 48px;
+            border: 3px solid var(--primary-light);
+            border-top-color: var(--primary);
+            border-radius: 50%; animation: spin 1s linear infinite;
+        }
+        .spinner.sm { width: 40px; height: 40px; }
+
+        /* ── Footer ── */
+        footer {
+            text-align: center; padding: 20px; font-size: 12px;
+            color: var(--text-light); border-top: 1px solid var(--surface-accent);
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 640px) {
+            .header-inner { flex-direction: column; align-items: flex-start; }
+            .role-tabs { width: 100%; }
+            .card { padding: 18px; }
+            .kpi-grid { grid-template-columns: 1fr; }
+        }
+
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+    </style>
+</head>
+<body>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<header>
+    <div class="header-inner">
+        <div class="logo">
+            <i class="ph ph-heartbeat" style="font-size:24px"></i>
+            <span>奇美醫院 AI 績效管理系統</span>
+        </div>
+        <div class="role-tabs">
+            <button class="role-btn active" onclick="switchRole('physician', this)">
+                <i class="ph ph-stethoscope"></i> 醫師端
+            </button>
+            <button class="role-btn" onclick="switchRole('secretary', this)">
+                <i class="ph ph-briefcase"></i> 秘書端
+            </button>
+            <button class="role-btn" onclick="switchRole('director', this)">
+                <i class="ph ph-users-three"></i> 主任端
+            </button>
+        </div>
+    </div>
+</header>
+
+<div class="security-bar">
+    <div class="security-badge">
+        <i class="ph ph-shield-check"></i> 資料加密傳輸 ・ RBAC 權限控管 ・ ISO 27001
+    </div>
+</div>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<main>
+<div class="card">
+
+<!-- ━━━━━━━━━━━━━━━ 醫師端 ━━━━━━━━━━━━━━━ -->
+<section id="physician-view" class="view-section active fade-in">
+    <!-- Welcome -->
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px">
+        <div class="avatar lg">黃</div>
+        <div>
+            <h2 style="font-size:22px" id="physician-welcome">歡迎回來，黃琪雅醫師</h2>
+            <p style="font-size:14px;color:var(--text-light)" id="physician-meta">一般內科</p>
+        </div>
+    </div>
+
+    <!-- Sub tabs -->
+    <div class="sub-tabs">
+        <button class="sub-tab active" onclick="switchPhysicianTab('monthly', this)">
+            <i class="ph ph-calendar-check"></i> 當月績效表產出
+        </button>
+        <button class="sub-tab" onclick="switchPhysicianTab('trends', this)">
+            <i class="ph ph-chart-line-up"></i> 每個月績效趨勢
+        </button>
+    </div>
+
+    <!-- Monthly Tab -->
+    <div id="physician-monthly" class="fade-in">
+        <div class="upload-zone" id="physician-upload-zone"
+             ondragover="handleDragOver(event, this)"
+             ondragleave="handleDragLeave(this)"
+             ondrop="handlePhysicianDrop(event)"
+             onclick="document.getElementById('physician-file-input').click()">
+            <input type="file" id="physician-file-input" multiple hidden
+                   accept=".ics,.csv,.xlsx,.xls,.png,.jpg,.jpeg,.pdf"
+                   onchange="handlePhysicianFiles(this.files)">
+            <i class="ph ph-calendar-plus"></i>
+            <h3>上傳行事曆或相簿截圖</h3>
+            <p>支援 Google Calendar (.ics)、手機截圖 (.png/.jpg)、Excel (.xlsx)，AI 將自動辨識並填入績效表</p>
+        </div>
+        <div id="physician-file-tags" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px"></div>
+        <div id="physician-ai-results"></div>
+    </div>
+
+    <!-- Trends Tab -->
+    <div id="physician-trends" style="display:none" class="fade-in">
+        <div id="physician-trends-content"></div>
+    </div>
+</section>
+
+<!-- ━━━━━━━━━━━━━━━ 秘書端 ━━━━━━━━━━━━━━━ -->
+<section id="secretary-view" class="view-section fade-in">
+    <div style="margin-bottom:24px">
+        <h2 style="font-size:22px">科部秘書行政專區</h2>
+        <p style="font-size:14px;color:var(--text-light)">上傳當月官方資料，系統將自動派發分數至各主治醫師帳戶</p>
+    </div>
+
+    <!-- Calendar upload -->
+    <div style="margin-bottom:24px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+            <div style="width:32px;height:32px;border-radius:8px;background:var(--surface-accent);display:flex;align-items:center;justify-content:center">
+                <i class="ph ph-calendar-dots" style="font-size:18px;color:var(--text-main)"></i>
+            </div>
+            <h3 style="font-size:16px">科部官方行事曆</h3>
+        </div>
+        <div class="upload-zone" id="sec-cal-zone"
+             ondragover="handleDragOver(event, this)"
+             ondragleave="handleDragLeave(this)"
+             ondrop="handleSecCalDrop(event)"
+             onclick="document.getElementById('sec-cal-input').click()">
+            <input type="file" id="sec-cal-input" multiple hidden
+                   accept=".ics,.csv,.xlsx,.xls,.pdf"
+                   onchange="handleSecCalFiles(this.files)">
+            <i class="ph ph-calendar-dots"></i>
+            <h3>拖曳上傳當月科部行事曆</h3>
+            <p>支援 .ics / .xlsx / .csv / .pdf，AI 自動辨識會議、值班、教學活動並分派至各醫師</p>
+        </div>
+        <div id="sec-cal-tags" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px"></div>
+    </div>
+
+    <!-- KPI upload -->
+    <div style="margin-bottom:24px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+            <div style="width:32px;height:32px;border-radius:8px;background:var(--surface-accent);display:flex;align-items:center;justify-content:center">
+                <i class="ph ph-chart-bar" style="font-size:18px;color:var(--text-main)"></i>
+            </div>
+            <h3 style="font-size:16px">特定 KPI 檔案</h3>
+        </div>
+        <div class="upload-zone" id="sec-kpi-zone"
+             ondragover="handleDragOver(event, this)"
+             ondragleave="handleDragLeave(this)"
+             ondrop="handleSecKpiDrop(event)"
+             onclick="document.getElementById('sec-kpi-input').click()">
+            <input type="file" id="sec-kpi-input" multiple hidden
+                   accept=".xlsx,.xls,.csv,.pdf"
+                   onchange="handleSecKpiFiles(this.files)">
+            <i class="ph ph-files"></i>
+            <h3>拖曳上傳 KPI 檔案</h3>
+            <p>如病歷簽章率、品質指標等檔案 (.xlsx / .csv / .pdf)</p>
+        </div>
+        <div id="sec-kpi-tags" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px"></div>
+    </div>
+
+    <!-- Distribution result -->
+    <div id="sec-distribution-result"></div>
+</section>
+
+<!-- ━━━━━━━━━━━━━━━ 主任端 ━━━━━━━━━━━━━━━ -->
+<section id="director-view" class="view-section fade-in">
+    <div style="margin-bottom:24px">
+        <h2 style="font-size:22px">一般內科 ─ 科主任管理面板</h2>
+        <p style="font-size:14px;color:var(--text-light)">管理醫師名單、查看績效趨勢</p>
+    </div>
+
+    <div class="sub-tabs">
+        <button class="sub-tab active" onclick="switchDirectorTab('roster', this)">
+            <i class="ph ph-list-dashes"></i> 醫師名單管理
+        </button>
+        <button class="sub-tab" onclick="switchDirectorTab('dashboard', this)">
+            <i class="ph ph-chart-line-up"></i> 科部績效總覽
+        </button>
+    </div>
+
+    <!-- Roster -->
+    <div id="dir-roster" class="fade-in">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <span style="font-size:14px;color:var(--text-light)" id="dir-count"></span>
+            <button class="btn-primary" style="padding:8px 18px;font-size:14px" onclick="toggleAddForm()">
+                <i class="ph ph-plus"></i> <span id="add-btn-text">新增醫師</span>
+            </button>
+        </div>
+        <div id="dir-add-form" style="display:none;margin-bottom:16px" class="fade-in">
+            <div style="display:flex;gap:12px;padding:16px;background:var(--surface-warm);border-radius:8px;border:1px solid var(--border)">
+                <input id="new-physician-name" type="text" placeholder="請輸入醫師姓名"
+                       onkeydown="if(event.key==='Enter')addPhysician()"
+                       style="flex:1;padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;color:var(--text-main);background:#fff">
+                <button onclick="addPhysician()" style="background:var(--primary);color:#fff;border:none;padding:8px 20px;border-radius:6px;cursor:pointer;font-weight:600">確認新增</button>
+            </div>
+        </div>
+        <div id="dir-roster-list" style="display:grid;gap:8px"></div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dir-dashboard" style="display:none" class="fade-in">
+        <div id="dir-physician-pills" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px"></div>
+        <div id="dir-dashboard-content"></div>
+    </div>
+</section>
+
+</div><!-- /card -->
+</main>
+
+<footer>
+    <i class="ph ph-lock" style="font-size:12px"></i> 奇美醫療財團法人 ・ 主治醫師績效 AI 系統 v2.0 ・ 資料依 HIPAA / 個資法規範加密儲存
+</footer>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT ENGINE
+     ═══════════════════════════════════════════ -->
+<script>
+/* ─────────── Data Layer ─────────── */
+const KPI_CATEGORIES = [
+    { id:"outpatient", label:"門診量",   unit:"人次", max:100 },
+    { id:"inpatient",  label:"住院照護", unit:"人次", max:80 },
+    { id:"surgery",    label:"手術/處置",unit:"件",   max:50 },
+    { id:"teaching",   label:"教學活動", unit:"場次", max:20 },
+    { id:"research",   label:"研究發表", unit:"篇",   max:10 },
+    { id:"meeting",    label:"會議出席", unit:"次",   max:15 },
+    { id:"quality",    label:"品質指標", unit:"%",    max:100 },
+    { id:"chart_sign", label:"病歷簽章率",unit:"%",   max:100 },
+];
+
+let APP_DATA = {
+    physicians: [
+        { id:"p1", name:"黃琪雅", dept:"一般內科", active:true },
+        { id:"p2", name:"林建宏", dept:"一般內科", active:true },
+        { id:"p3", name:"陳美玲", dept:"一般內科", active:true },
+        { id:"p4", name:"王志明", dept:"一般內科", active:true },
+    ],
+    performances: {},
+};
+
+const now = new Date();
+const CURRENT_MONTH = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+
+// Encrypt / Decrypt (simulated)
+const encrypt = d => btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+const decrypt = c => { try { return JSON.parse(decodeURIComponent(escape(atob(c)))); } catch { return null; } };
+
+function saveData() {
+    try { localStorage.setItem('cmmc_appdata', encrypt(APP_DATA)); } catch(e) {}
+}
+function loadData() {
+    try {
+        const raw = localStorage.getItem('cmmc_appdata');
+        if (raw) { const d = decrypt(raw); if (d) APP_DATA = { ...APP_DATA, ...d }; }
+    } catch(e) {}
+    // Ensure mock history exists
+    APP_DATA.physicians.forEach(p => {
+        if (!APP_DATA.performances[p.id] || APP_DATA.performances[p.id].length === 0) {
+            APP_DATA.performances[p.id] = generateMockData(p.id);
+        }
+    });
+}
+
+function generateMockData(pid) {
+    const months = [];
+    for (let m = 1; m <= 12; m++) {
+        const rec = { month:`2024-${String(m).padStart(2,'0')}`, physicianId: pid };
+        KPI_CATEGORIES.forEach(k => {
+            const base = Math.floor(k.max * .4);
+            rec[k.id] = Math.min(k.max, base + Math.floor(Math.random() * k.max * .5));
+        });
+        rec.total = KPI_CATEGORIES.reduce((s,k) => s + (rec[k.id]||0), 0);
+        months.push(rec);
+    }
+    return months;
+}
+
+function simulateAI() {
+    const r = {};
+    KPI_CATEGORIES.forEach(k => {
+        if (k.id==='chart_sign') r[k.id] = 85 + Math.floor(Math.random()*15);
+        else if (k.id==='quality') r[k.id] = 80 + Math.floor(Math.random()*20);
+        else r[k.id] = Math.floor(k.max*.3 + Math.random()*k.max*.5);
+    });
+    return r;
+}
+
+/* ─────────── SVG Charts ─────────── */
+function makeSVGSparkLine(data, w=220, h=40, color='#C27A62') {
+    if (!data || data.length < 2) return '';
+    const max = Math.max(...data), min = Math.min(...data), range = max-min||1;
+    const pts = data.map((v,i) => {
+        const x = (i/(data.length-1))*w;
+        const y = h - ((v-min)/range)*(h-8) - 4;
+        return `${x},${y}`;
+    });
+    const circles = data.map((v,i) => {
+        const x = (i/(data.length-1))*w;
+        const y = h - ((v-min)/range)*(h-8) - 4;
+        return `<circle cx="${x}" cy="${y}" r="3" fill="${color}" opacity=".6"/>`;
+    }).join('');
+    return `<svg width="${w}" height="${h}" style="overflow:visible">
+        <polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(' ')}"/>
+        ${circles}
+    </svg>`;
+}
+
+function makeSVGBarChart(data, labels, w=600, h=220, color='#C27A62') {
+    if (!data || !data.length) return '';
+    const max = Math.max(...data, 1);
+    const barW = Math.min(36, (w-40)/data.length - 8);
+    let bars = '';
+    data.forEach((v,i) => {
+        const barH = (v/max)*(h-20);
+        const x = 30 + i*((w-40)/data.length) + 4;
+        const y = h - barH;
+        bars += `<g>
+            <rect x="${x}" y="${y}" width="${barW}" height="${barH}" fill="${color}" rx="4" opacity=".8"/>
+            <text x="${x+barW/2}" y="${y-6}" text-anchor="middle" font-size="11" fill="#8B736A">${v}</text>
+            <text x="${x+barW/2}" y="${h+16}" text-anchor="middle" font-size="10" fill="#8B736A">${labels[i]||''}</text>
+        </g>`;
+    });
+    return `<svg width="${w}" height="${h+30}" style="overflow:visible">
+        ${bars}
+        <line x1="28" y1="${h}" x2="${w}" y2="${h}" stroke="#E2D5CC" stroke-width="1"/>
+    </svg>`;
+}
+
+/* ─────────── Role Switching ─────────── */
+function switchRole(role, btn) {
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+    const sec = document.getElementById(role+'-view');
+    sec.classList.add('active');
+    // Refresh views on switch
+    if (role==='director') { renderRoster(); renderDashboardPills(); }
+    if (role==='physician') renderPhysicianTrends();
+}
+
+/* ─────────── Drag & Drop Helpers ─────────── */
+function handleDragOver(e, el) { e.preventDefault(); el.classList.add('drag-over'); }
+function handleDragLeave(el) { el.classList.remove('drag-over'); }
+
+function renderFileTags(containerId, files) {
+    const c = document.getElementById(containerId);
+    c.innerHTML = Array.from(files).map(f =>
+        `<span class="file-tag"><i class="ph ph-file" style="font-size:14px"></i> ${f.name}</span>`
+    ).join('');
+}
+
+/* ═══════════════════════════════════
+   PHYSICIAN VIEW
+   ═══════════════════════════════════ */
+function switchPhysicianTab(tab, btn) {
+    document.querySelectorAll('#physician-view .sub-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('physician-monthly').style.display = tab==='monthly' ? 'block' : 'none';
+    document.getElementById('physician-trends').style.display = tab==='trends' ? 'block' : 'none';
+    if (tab==='trends') renderPhysicianTrends();
+}
+
+/* Upload handlers */
+function handlePhysicianDrop(e) {
+    e.preventDefault();
+    document.getElementById('physician-upload-zone').classList.remove('drag-over');
+    handlePhysicianFiles(e.dataTransfer.files);
+}
+function handlePhysicianFiles(files) {
+    if (!files.length) return;
+    renderFileTags('physician-file-tags', files);
+    // Show processing state
+    const zone = document.getElementById('physician-upload-zone');
+    zone.innerHTML = `<div class="spinner" style="margin:0 auto"></div><p style="color:var(--primary);font-weight:600;margin-top:12px">AI 正在辨識中...</p>`;
+    zone.style.pointerEvents = 'none';
+
+    setTimeout(() => {
+        // Restore upload zone
+        zone.innerHTML = `<i class="ph ph-calendar-plus"></i><h3>上傳行事曆或相簿截圖</h3><p>支援 Google Calendar (.ics)、手機截圖 (.png/.jpg)、Excel (.xlsx)，AI 將自動辨識並填入績效表</p>`;
+        zone.style.pointerEvents = 'auto';
+
+        const ai = simulateAI();
+        renderAIResultTable(ai);
+    }, 2200);
+}
+
+let currentAIValues = {};
+
+function renderAIResultTable(ai) {
+    currentAIValues = { ...ai };
+    const container = document.getElementById('physician-ai-results');
+    let rows = KPI_CATEGORIES.map(k => `
+        <tr>
+            <td style="font-weight:500">${k.label}</td>
+            <td class="center" style="color:var(--text-light)">${k.unit}</td>
+            <td class="center" style="color:var(--primary);font-weight:600">${ai[k.id]}</td>
+            <td class="center">
+                <input type="number" id="kpi-${k.id}" value="${ai[k.id]}"
+                       onchange="currentAIValues['${k.id}']=parseInt(this.value)||0">
+            </td>
+        </tr>
+    `).join('');
+
+    container.innerHTML = `
+        <div style="margin-top:24px" class="fade-in">
+            <div class="ai-notice">
+                <i class="ph ph-magic-wand" style="font-size:20px;color:var(--primary)"></i>
+                <span><strong>AI 已自動辨識</strong>：以下數值由 AI 從上傳檔案中擷取，請確認或修改後儲存。</span>
+            </div>
+            <table class="data-table">
+                <thead><tr>
+                    <th>績效項目</th>
+                    <th class="center" style="color:var(--text-light)">單位</th>
+                    <th class="center" style="color:var(--primary)">AI 辨識值</th>
+                    <th class="center">確認值</th>
+                </tr></thead>
+                <tbody>${rows}</tbody>
+            </table>
+            <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px;align-items:center">
+                <span id="save-status" style="display:none;color:var(--success);font-size:14px;display:flex;align-items:center;gap:4px">
+                    <i class="ph ph-check-circle" style="font-size:18px"></i> 已儲存
+                </span>
+                <button class="btn-primary" onclick="savePhysicianKPI()">
+                    <i class="ph ph-floppy-disk"></i> 儲存績效表
+                </button>
+            </div>
+        </div>`;
+    document.getElementById('save-status').style.display = 'none';
+}
+
+function savePhysicianKPI() {
+    // Read current values from inputs
+    KPI_CATEGORIES.forEach(k => {
+        const el = document.getElementById('kpi-'+k.id);
+        if (el) currentAIValues[k.id] = parseInt(el.value)||0;
+    });
+    const record = { month: CURRENT_MONTH, physicianId:'p1', ...currentAIValues };
+    record.total = KPI_CATEGORIES.reduce((s,k) => s + (record[k.id]||0), 0);
+
+    if (!APP_DATA.performances['p1']) APP_DATA.performances['p1'] = [];
+    const idx = APP_DATA.performances['p1'].findIndex(r => r.month === CURRENT_MONTH);
+    if (idx >= 0) APP_DATA.performances['p1'][idx] = record;
+    else APP_DATA.performances['p1'].push(record);
+    saveData();
+
+    const st = document.getElementById('save-status');
+    st.style.display = 'flex';
+    setTimeout(() => { st.style.display = 'none'; }, 3000);
+}
+
+function renderPhysicianTrends() {
+    const data = APP_DATA.performances['p1'] || [];
+    const c = document.getElementById('physician-trends-content');
+    if (!data.length) {
+        c.innerHTML = `<div style="text-align:center;padding:60px;color:var(--text-light)">
+            <i class="ph ph-chart-line" style="font-size:48px"></i>
+            <p style="margin-top:12px">尚無歷史績效資料，請先於「當月績效表」儲存紀錄。</p></div>`;
+        return;
+    }
+    const totals = data.map(d => d.total);
+    const labels = data.map(d => d.month.slice(5));
+    const chartW = Math.min(700, data.length * 60 + 60);
+
+    let kpiCards = KPI_CATEGORIES.map(k => {
+        const vals = data.map(d => d[k.id]);
+        const latest = vals[vals.length-1];
+        return `<div class="kpi-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <span style="font-size:14px;font-weight:600">${k.label}</span>
+                <span style="font-size:12px;color:var(--text-light)">最新: ${latest} ${k.unit}</span>
+            </div>
+            ${makeSVGSparkLine(vals, 240, 40)}
+        </div>`;
+    }).join('');
+
+    c.innerHTML = `
+        <div style="margin-bottom:20px">
+            <h3 style="margin:0 0 4px">績效總分趨勢</h3>
+            <p style="color:var(--text-light);font-size:13px;margin:0">共 ${data.length} 筆月份紀錄</p>
+        </div>
+        ${makeSVGBarChart(totals, labels, chartW, 200)}
+        <div class="kpi-grid" style="margin-top:24px">${kpiCards}</div>`;
+}
+
+/* ═══════════════════════════════════
+   SECRETARY VIEW
+   ═══════════════════════════════════ */
+function handleSecCalDrop(e) {
+    e.preventDefault(); document.getElementById('sec-cal-zone').classList.remove('drag-over');
+    handleSecCalUpload(e.dataTransfer.files);
+}
+function handleSecCalFiles(files) { handleSecCalUpload(files); }
+
+function handleSecCalUpload(files) {
+    if (!files.length) return;
+    renderFileTags('sec-cal-tags', files);
+    const zone = document.getElementById('sec-cal-zone');
+    zone.innerHTML = `<div class="spinner" style="margin:0 auto"></div><p style="color:var(--primary);font-weight:600;margin-top:12px">AI 正在辨識中...</p>`;
+    zone.style.pointerEvents = 'none';
+
+    setTimeout(() => {
+        zone.innerHTML = `<i class="ph ph-calendar-dots"></i><h3>拖曳上傳當月科部行事曆</h3><p>支援 .ics / .xlsx / .csv / .pdf，AI 自動辨識會議、值班、教學活動並分派至各醫師</p>`;
+        zone.style.pointerEvents = 'auto';
+        renderDistributionResult();
+    }, 2500);
+}
+
+function handleSecKpiDrop(e) {
+    e.preventDefault(); document.getElementById('sec-kpi-zone').classList.remove('drag-over');
+    handleSecKpiUpload(e.dataTransfer.files);
+}
+function handleSecKpiFiles(files) { handleSecKpiUpload(files); }
+function handleSecKpiUpload(files) {
+    if (!files.length) return;
+    renderFileTags('sec-kpi-tags', files);
+}
+
+function renderDistributionResult() {
+    const active = APP_DATA.physicians.filter(p => p.active);
+    const rows = active.map(p => {
+        const items = Math.floor(Math.random()*8 + 3);
+        return `<tr>
+            <td>${p.name}</td>
+            <td class="center">${items}</td>
+            <td class="center"><span class="badge-success">已派發</span></td>
+        </tr>`;
+    }).join('');
+
+    document.getElementById('sec-distribution-result').innerHTML = `
+        <div style="padding:20px;background:var(--surface-muted);border-radius:12px;border:1px solid var(--border)" class="fade-in">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+                <i class="ph ph-check-circle" style="font-size:22px;color:var(--success)"></i>
+                <h3 style="font-size:16px">AI 自動派發完成</h3>
+            </div>
+            <table class="data-table">
+                <thead><tr>
+                    <th>醫師姓名</th><th class="center">辨識項目數</th><th class="center">狀態</th>
+                </tr></thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>`;
+}
+
+/* ═══════════════════════════════════
+   DIRECTOR VIEW
+   ═══════════════════════════════════ */
+function switchDirectorTab(tab, btn) {
+    document.querySelectorAll('#director-view .sub-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('dir-roster').style.display = tab==='roster' ? 'block' : 'none';
+    document.getElementById('dir-dashboard').style.display = tab==='dashboard' ? 'block' : 'none';
+    if (tab==='roster') renderRoster();
+    if (tab==='dashboard') { renderDashboardPills(); renderDashboardOverview(null); }
+}
+
+let showAddForm = false;
+function toggleAddForm() {
+    showAddForm = !showAddForm;
+    document.getElementById('dir-add-form').style.display = showAddForm ? 'block' : 'none';
+    document.getElementById('add-btn-text').textContent = showAddForm ? '取消' : '新增醫師';
+    if (showAddForm) document.getElementById('new-physician-name').focus();
+}
+
+function addPhysician() {
+    const name = document.getElementById('new-physician-name').value.trim();
+    if (!name) return;
+    APP_DATA.physicians.push({ id:'p'+Date.now(), name, dept:'一般內科', active:true });
+    APP_DATA.performances[APP_DATA.physicians[APP_DATA.physicians.length-1].id] = generateMockData(APP_DATA.physicians[APP_DATA.physicians.length-1].id);
+    saveData();
+    document.getElementById('new-physician-name').value = '';
+    showAddForm = false;
+    document.getElementById('dir-add-form').style.display = 'none';
+    document.getElementById('add-btn-text').textContent = '新增醫師';
+    renderRoster();
+}
+
+function togglePhysicianActive(id) {
+    const p = APP_DATA.physicians.find(x => x.id === id);
+    if (p) p.active = !p.active;
+    saveData(); renderRoster();
+}
+
+function removePhysician(id) {
+    APP_DATA.physicians = APP_DATA.physicians.filter(x => x.id !== id);
+    delete APP_DATA.performances[id];
+    saveData(); renderRoster();
+}
+
+function renderRoster() {
+    document.getElementById('dir-count').textContent = `共 ${APP_DATA.physicians.length} 位主治醫師`;
+    const list = document.getElementById('dir-roster-list');
+    list.innerHTML = APP_DATA.physicians.map(p => `
+        <div class="roster-item ${p.active?'':'inactive'}">
+            <div style="display:flex;align-items:center;gap:12px">
+                <div class="avatar ${p.active?'':'inactive'}">${p.name.charAt(0)}</div>
+                <div>
+                    <div style="font-weight:600">${p.name}</div>
+                    <div style="font-size:12px;color:var(--text-light)">${p.dept}</div>
+                </div>
+            </div>
+            <div style="display:flex;gap:8px">
+                <button class="btn-outline" onclick="togglePhysicianActive('${p.id}')">
+                    <i class="ph ph-${p.active?'eye-slash':'eye'}" style="font-size:14px"></i>
+                    ${p.active?'停用':'啟用'}
+                </button>
+                <button class="btn-outline btn-danger" onclick="removePhysician('${p.id}')">
+                    <i class="ph ph-trash" style="font-size:14px"></i> 移除
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+/* Dashboard */
+let selectedDirPhysician = null;
+
+function renderDashboardPills() {
+    const c = document.getElementById('dir-physician-pills');
+    const pills = [`<button class="btn-pill ${!selectedDirPhysician?'active':''}" onclick="renderDashboardOverview(null)">全科總覽</button>`];
+    APP_DATA.physicians.filter(p=>p.active).forEach(p => {
+        pills.push(`<button class="btn-pill ${selectedDirPhysician===p.id?'active':''}" onclick="renderDashboardOverview('${p.id}')">${p.name}</button>`);
+    });
+    c.innerHTML = pills.join('');
+}
+
+function renderDashboardOverview(pid) {
+    selectedDirPhysician = pid;
+    renderDashboardPills();
+    const c = document.getElementById('dir-dashboard-content');
+
+    if (!pid) {
+        // All physicians overview
+        let cards = APP_DATA.physicians.filter(p=>p.active).map(p => {
+            const pData = APP_DATA.performances[p.id] || generateMockData(p.id);
+            const latest = pData[pData.length-1];
+            return `<div style="padding:16px;background:var(--surface-warm);border-radius:10px;border:1px solid var(--surface-accent);cursor:pointer;transition:all .2s"
+                         onclick="renderDashboardOverview('${p.id}')">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <div class="avatar" style="width:32px;height:32px;font-size:13px">${p.name.charAt(0)}</div>
+                        <span style="font-weight:600">${p.name}</span>
+                    </div>
+                    <span style="font-size:13px;color:var(--text-light)">
+                        最新總分: <strong style="color:var(--primary)">${latest?.total||'N/A'}</strong>
+                    </span>
+                </div>
+                ${makeSVGSparkLine(pData.map(d=>d.total), 480, 36)}
+            </div>`;
+        }).join('');
+        c.innerHTML = `<div style="display:grid;gap:16px">${cards}</div>`;
+    } else {
+        // Single physician detail
+        const pData = APP_DATA.performances[pid] || generateMockData(pid);
+        const pName = APP_DATA.physicians.find(p=>p.id===pid)?.name || '醫師';
+        const totals = pData.map(d=>d.total);
+        const labels = pData.map(d=>d.month.slice(5));
+        const chartW = Math.min(700, pData.length*60+60);
+
+        let kpiCards = KPI_CATEGORIES.map(k => {
+            const vals = pData.map(d=>d[k.id]);
+            return `<div class="kpi-card">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                    <span style="font-size:13px;font-weight:600">${k.label}</span>
+                    <span style="font-size:11px;color:var(--text-light)">${pData[pData.length-1]?.[k.id]} ${k.unit}</span>
+                </div>
+                ${makeSVGSparkLine(vals, 220, 32)}
+            </div>`;
+        }).join('');
+
+        c.innerHTML = `<div class="fade-in">
+            <button onclick="renderDashboardOverview(null)" style="background:none;border:none;color:var(--primary);cursor:pointer;font-size:14px;padding:0;margin-bottom:16px;display:flex;align-items:center;gap:4px">
+                <i class="ph ph-arrow-left" style="font-size:16px"></i> 返回總覽
+            </button>
+            <h3 style="margin:0 0 16px">${pName} 醫師 ─ 績效趨勢</h3>
+            ${makeSVGBarChart(totals, labels, chartW, 200)}
+            <div class="kpi-grid" style="margin-top:20px">${kpiCards}</div>
+        </div>`;
+    }
+}
+
+/* ─────────── Init ─────────── */
+document.addEventListener('DOMContentLoaded', () => {
+    loadData();
+    document.getElementById('physician-meta').textContent = `一般內科 ・ ${CURRENT_MONTH}`;
+    renderRoster();
+    renderPhysicianTrends();
+});
+</script>
+</body>
+</html>
